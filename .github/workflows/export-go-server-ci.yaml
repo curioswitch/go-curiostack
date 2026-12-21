@@ -39,12 +39,12 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - ubuntu-24.04
+          - ubuntu-26.04
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: curioswitch/go-build/.github/actions/setup-go@cec22f577bcb2b4a72fee6a7d88e3c8041cb0f8b # v0.11.0
+      - uses: curioswitch/go-build/.github/actions/setup-go@e151a96f399e0e8b3759eab1a06cd804b78fccab # v0.12.0
 
       - name: run lints
         # We don't have OS-specific code so would be completely repetitive to run
@@ -69,11 +69,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: curioswitch/go-build/.github/actions/setup-go@cec22f577bcb2b4a72fee6a7d88e3c8041cb0f8b # v0.11.0
+      - uses: curioswitch/go-build/.github/actions/setup-go@e151a96f399e0e8b3759eab1a06cd804b78fccab # v0.12.0
 
       - id: google-auth
         if: ${{ env.DOCKER_PUSH == 'yes' }}
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/${{ inputs.gcp_project_number }}/locations/global/workloadIdentityPools/github/providers/github
           project_id: ${{ inputs.gcp_project_id }}
