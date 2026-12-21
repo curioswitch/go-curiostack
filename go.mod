@@ -6,12 +6,12 @@ require (
 	connectrpc.com/connect/v2 v2.2.0
 	connectrpc.com/otelconnect v0.12.1
 	firebase.google.com/go/v4 v4.23.0
-	github.com/curioswitch/go-build v0.11.0
+	github.com/curioswitch/go-build v0.12.0
 	github.com/curioswitch/go-docs-handler v0.1.5
 	github.com/curioswitch/go-docs-handler/plugins/proto v0.1.5
-	github.com/curioswitch/go-usegcp v0.0.0-20261208070951-58897584e186
+	github.com/curioswitch/go-usegcp v0.0.0-20261216030325-325fa9a24bc5
 	github.com/go-chi/chi/v5 v5.5.0
-	github.com/go-viper/mapstructure/v2 v2.5.0
+	github.com/go-viper/mapstructure/v2 v2.6.0
 	github.com/goyek/goyek/v3 v3.0.1
 	github.com/goyek/x v0.4.0
 	github.com/knadh/koanf/parsers/yaml v1.1.1
