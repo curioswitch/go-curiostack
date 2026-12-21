@@ -4,5 +4,5 @@ const (
 	// renovate: github.com/bufbuild/buf
 	verBuf = "v1.76.0"
 	// renovate: github.com/google/ko
-	verKo = "v0.19.1"
+	verKo = "v0.19.2"
 )
