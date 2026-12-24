@@ -170,13 +170,13 @@ func (s *Server) Start(ctx context.Context) error {
 func Main[T config.CurioStack](conf T, confFiles fs.FS, run func(ctx context.Context, conf T, s *Server) error) int {
 	ctx := context.Background()
 
-	otel.Initialize(conf) // initialize as early as possible to instrument globals
-
 	if err := config.Load(conf, confFiles); err != nil {
 		slog.Error(fmt.Sprintf("Failed to load config: %v", err))
 		return 1
 	}
 
+	// Telemetry captures the configured Google project at initialization.
+	otel.Initialize(conf)
 	logging.Initialize(&conf.GetCommon().Logging)
 
 	s := &Server{
