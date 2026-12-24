@@ -12,11 +12,14 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	"go.opentelemetry.io/otel/exporters/stdout/stdoutlog"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
 	"go.opentelemetry.io/otel/propagation"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -51,6 +54,8 @@ func doInitialize(conf config.CurioStack) {
 	otel.SetMeterProvider(meterProvider)
 	tracerProvider = newTracerProvider(ctx, res, projID)
 	otel.SetTracerProvider(tracerProvider)
+	// Only explicit OpenTelemetry records use this provider. slog stays on stderr.
+	otel.SetLoggerProvider(newLoggerProvider(ctx, res, projID))
 
 	otel.SetTextMapPropagator(
 		propagation.NewCompositeTextMapPropagator(
@@ -174,6 +179,52 @@ func newMetricExporter(ctx context.Context, projID string) (sdkmetric.Exporter, 
 		return exp, nil
 	case "none":
 		fallthrough
+	default:
+		return nil, nil //nolint:nilnil
+	}
+}
+
+func newLoggerProvider(ctx context.Context, res *resource.Resource, projID string) *sdklog.LoggerProvider {
+	exporter, err := newLogExporter(ctx, projID)
+	if err != nil {
+		log.Fatalf("Failed to create log exporter: %v\n", err)
+	}
+
+	opts := []sdklog.LoggerProviderOption{sdklog.WithResource(res)}
+	if exporter != nil {
+		// Leave room for resource metadata under Google's 5 MiB request limit
+		// even when each record approaches the 256 KiB entry limit.
+		opts = append(opts, sdklog.WithProcessor(sdklog.NewBatchProcessor(exporter,
+			sdklog.WithExportMaxBatchSize(16),
+			sdklog.WithMaxQueueSize(128),
+		)))
+	}
+	return sdklog.NewLoggerProvider(opts...)
+}
+
+func newLogExporter(ctx context.Context, projID string) (sdklog.Exporter, error) {
+	switch os.Getenv("OTEL_LOGS_EXPORTER") {
+	case "console":
+		exp, err := stdoutlog.New()
+		if err != nil {
+			return nil, fmt.Errorf("otel: creating stdout log exporter: %w", err)
+		}
+		return exp, nil
+	case "otlp":
+		var opts []otlploghttp.Option
+		if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "https://telemetry.googleapis.com" {
+			creds, err := google.FindDefaultCredentials(ctx)
+			if err == nil {
+				opts = append(opts,
+					otlploghttp.WithHTTPClient(oauth2.NewClient(ctx, creds.TokenSource)),
+					otlploghttp.WithHeaders(map[string]string{"x-goog-user-project": projID}))
+			}
+		}
+		exp, err := otlploghttp.New(ctx, opts...)
+		if err != nil {
+			return nil, fmt.Errorf("otel: creating otlp log exporter: %w", err)
+		}
+		return exp, nil
 	default:
 		return nil, nil //nolint:nilnil
 	}
